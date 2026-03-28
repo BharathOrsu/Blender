@@ -2,6 +2,29 @@ services:
   animator:
     build: .
     container_name: live_story_animator
+    ports:
+      - "7860:7860"
+    volumes:
+      - ./static/output:/app/static/output
+      - ./static/uploads:/app/static/uploads
+    environment:
+      - PORT=7860
+    restart: unless-stopped
+
+  # CLI-only mode (override CMD)
+  animator-cli:
+    build: .
+    container_name: live_story_animator_cli
     volumes:
       - ./output:/app/output
-    command: ["python", "main.py", "--prompt", "create a 20 second animation of the person in the uploaded image to train for martial arts", "--image", "/app/assets/reference.png", "--duration", "20"]
+    command:
+      - python
+      - main.py
+      - --prompt
+      - "create a 20 second animation of the person in the uploaded image to train for martial arts"
+      - --image
+      - /app/assets/reference.png
+      - --duration
+      - "20"
+    profiles:
+      - cli

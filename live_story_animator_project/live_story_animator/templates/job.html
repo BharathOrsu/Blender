@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Job {{ jid }} — Live Story Animator</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0d0f18; --bg2: #141724; --card: #1b1f30; --border: #2a2f47;
+      --accent: #6c63ff; --accent2: #ff6584; --accent3: #43d9ad;
+      --text: #e2e8f4; --muted: #8892a4;
+      --success: #43d9ad; --error: #ff6584; --warning: #f59e0b;
+      --radius: 14px; --shadow: 0 8px 32px rgba(0,0,0,.45);
+    }
+    body { background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; min-height:100vh; }
+
+    header {
+      background: linear-gradient(135deg,#1a1d2e,#0d0f18);
+      border-bottom:1px solid var(--border); padding:0 2rem;
+      position:sticky; top:0; z-index:100;
+      display:flex; align-items:center; justify-content:space-between; height:64px;
+    }
+    .logo { display:flex; align-items:center; gap:12px; font-size:1.3rem; font-weight:700;
+      background:linear-gradient(90deg,var(--accent),var(--accent2));
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .logo i { -webkit-text-fill-color:var(--accent); }
+    .back-btn { display:flex; align-items:center; gap:.5rem; color:var(--muted);
+      text-decoration:none; font-size:.875rem; transition:color .2s; }
+    .back-btn:hover { color:var(--text); }
+
+    .container { max-width:1100px; margin:0 auto; padding:2rem; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+      padding:1.75rem; box-shadow:var(--shadow); margin-bottom:1.5rem; }
+    .card-title { font-size:1.05rem; font-weight:600; margin-bottom:1.25rem;
+      display:flex; align-items:center; gap:8px; }
+    .card-title i { color:var(--accent); }
+
+    /* ── Status Banner ──────────────────────────────────────────── */
+    .status-banner {
+      display:flex; align-items:center; gap:1rem; padding:1rem 1.5rem;
+      border-radius:10px; margin-bottom:1.5rem;
+      border:1px solid var(--border); background:var(--card);
+    }
+    .status-icon { font-size:2rem; }
+    .status-title { font-size:1.2rem; font-weight:700; }
+    .status-sub   { font-size:.85rem; color:var(--muted); }
+    .badge { padding:.25rem .75rem; border-radius:999px; font-size:.75rem; font-weight:700; }
+    .badge-done    { background:rgba(67,217,173,.15);  color:var(--success); }
+    .badge-running { background:rgba(108,99,255,.15);  color:var(--accent); }
+    .badge-error   { background:rgba(255,101,132,.15); color:var(--error); }
+    .badge-queued  { background:rgba(245,158,11,.15);  color:var(--warning); }
+
+    /* ── Progress Terminal ──────────────────────────────────────── */
+    #terminal {
+      background:#0a0c14; border:1px solid var(--border); border-radius:10px;
+      font-family:'Courier New',monospace; font-size:.78rem; line-height:1.55;
+      padding:1rem 1.25rem; height:280px; overflow-y:auto; white-space:pre-wrap;
+      word-break:break-all;
+    }
+    .log-scene   { color: #6c63ff; font-weight:600; }
+    .log-done    { color: #43d9ad; }
+    .log-error   { color: #ff6584; }
+    .log-cmd     { color: #8892a4; }
+    .log-ffmpeg  { color: #f59e0b; }
+    .cursor { display:inline-block; width:8px; height:1em; background:var(--accent);
+      animation:blink 1s step-end infinite; vertical-align:text-bottom; }
+    @keyframes blink { 50%{opacity:0} }
+
+    /* ── Progress Bar ───────────────────────────────────────────── */
+    .progress-wrap { margin:1rem 0; }
+    .progress-bar-bg {
+      height:8px; background:var(--bg2); border-radius:4px; overflow:hidden;
+    }
+    .progress-bar-fill {
+      height:100%; background:linear-gradient(90deg,var(--accent),var(--accent3));
+      border-radius:4px; transition:width .4s ease; width:0%;
+    }
+    .progress-label { display:flex; justify-content:space-between;
+      font-size:.78rem; color:var(--muted); margin-top:.4rem; }
+
+    /* ── Video Player ───────────────────────────────────────────── */
+    video {
+      width:100%; border-radius:10px; background:#000;
+      box-shadow:0 4px 24px rgba(0,0,0,.5);
+    }
+
+    /* ── Thumbnails / Clips ─────────────────────────────────────── */
+    .clips-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:1rem; }
+    .clip-card {
+      background:var(--bg2); border:1px solid var(--border); border-radius:8px;
+      overflow:hidden; cursor:pointer; transition:border-color .2s;
+    }
+    .clip-card:hover { border-color:var(--accent); }
+    .clip-thumb { width:100%; height:112px; object-fit:cover; background:#000; display:block; }
+    .clip-label { padding:.5rem .75rem; font-size:.8rem; font-weight:600; }
+    .clip-sub   { padding:0 .75rem .5rem; font-size:.72rem; color:var(--muted); }
+
+    /* ── JSON Viewer ────────────────────────────────────────────── */
+    .json-box {
+      background:#0a0c14; border:1px solid var(--border); border-radius:8px;
+      padding:1rem; font-family:'Courier New',monospace; font-size:.78rem;
+      max-height:320px; overflow:auto; white-space:pre; color:#a8b5cc;
+      line-height:1.6;
+    }
+    .json-key    { color:#6c63ff; }
+    .json-string { color:#43d9ad; }
+    .json-number { color:#f59e0b; }
+    .json-bool   { color:#ff6584; }
+
+    /* ── Buttons ────────────────────────────────────────────────── */
+    .btn { display:inline-flex; align-items:center; gap:.5rem; padding:.65rem 1.35rem;
+      border-radius:8px; border:none; font-size:.88rem; font-weight:600;
+      cursor:pointer; transition:all .2s; text-decoration:none; }
+    .btn-primary { background:linear-gradient(135deg,var(--accent),#8b5cf6); color:#fff; }
+    .btn-primary:hover { transform:translateY(-1px); box-shadow:0 4px 20px rgba(108,99,255,.4); }
+    .btn-secondary { background:var(--bg2); border:1px solid var(--border); color:var(--text); }
+    .btn-secondary:hover { border-color:var(--accent); color:var(--accent); }
+    .btn-success { background:var(--success); color:#0d1117; }
+    .btn-success:hover { opacity:.9; }
+    .actions { display:flex; gap:.75rem; flex-wrap:wrap; }
+
+    /* ── Grid ───────────────────────────────────────────────────── */
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; }
+    @media(max-width:760px){ .grid-2{grid-template-columns:1fr;} }
+
+    /* ── Spinner ────────────────────────────────────────────────── */
+    .spin { animation:spin .8s linear infinite; display:inline-block; }
+    @keyframes spin { to{transform:rotate(360deg)} }
+
+    /* ── Tab strip ──────────────────────────────────────────────── */
+    .tabs { display:flex; gap:0; border-bottom:1px solid var(--border); margin-bottom:1.25rem; }
+    .tab { padding:.6rem 1.1rem; font-size:.875rem; cursor:pointer; color:var(--muted);
+      border-bottom:2px solid transparent; transition:all .2s; }
+    .tab.active { color:var(--accent); border-bottom-color:var(--accent); }
+    .tab-panel  { display:none; }
+    .tab-panel.active { display:block; }
+
+    /* ── Params table ───────────────────────────────────────────── */
+    .param-table { width:100%; border-collapse:collapse; }
+    .param-table td { padding:.45rem .6rem; font-size:.85rem; border-bottom:1px solid var(--border); }
+    .param-table td:first-child { color:var(--muted); width:40%; }
+    .param-table td:last-child  { font-weight:600; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><i class="fa-solid fa-film"></i> Live Story Animator</div>
+  <a class="back-btn" href="/"><i class="fa-solid fa-arrow-left"></i> Back to Studio</a>
+</header>
+
+<div class="container">
+
+  <!-- Status Banner -->
+  <div class="status-banner" id="status-banner">
+    <div class="status-icon" id="status-icon">
+      {% if job.status == 'done' %}<i class="fa-solid fa-circle-check" style="color:var(--success)"></i>
+      {% elif job.status == 'error' %}<i class="fa-solid fa-circle-xmark" style="color:var(--error)"></i>
+      {% elif job.status == 'running' %}<i class="fa-solid fa-spinner spin" style="color:var(--accent)"></i>
+      {% else %}<i class="fa-solid fa-clock" style="color:var(--warning)"></i>
+      {% endif %}
+    </div>
+    <div>
+      <div class="status-title">
+        Job <code>{{ jid }}</code>
+        <span class="badge badge-{{job.status}}" id="status-badge">{{ job.status }}</span>
+      </div>
+      <div class="status-sub" id="status-sub">
+        {% if job.params.get('title') %}{{ job.params.title }} · {% endif %}
+        {{ job.params.get('style','') }} · {{ job.params.get('preset','').replace('_',' ') }} · 
+        {{ job.params.get('duration','') }}s · {{ job.params.get('resolution','') }}
+      </div>
+    </div>
+  </div>
+
+  {% if job.status in ('running', 'queued') %}
+  <!-- Live Progress -->
+  <div class="card">
+    <div class="card-title"><i class="fa-solid fa-terminal"></i> Render Progress</div>
+    <div class="progress-wrap">
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="prog-bar"></div></div>
+      <div class="progress-label">
+        <span id="prog-scene">Initialising…</span>
+        <span id="prog-pct">0%</span>
+      </div>
+    </div>
+    <div id="terminal"><span class="cursor"></span></div>
+  </div>
+  {% endif %}
+
+  {% if job.status == 'done' %}
+  <!-- ── Result ────────────────────────────────────────────────────────── -->
+  <div class="card">
+    <div class="card-title"><i class="fa-solid fa-film"></i> Final Animation</div>
+    <video controls autoplay loop id="final-video">
+      <source src="" type="video/mp4" id="final-source"/>
+    </video>
+    <div class="actions" style="margin-top:1rem">
+      <a class="btn btn-success" id="dl-video" href="#" download>
+        <i class="fa-solid fa-download"></i> Download MP4
+      </a>
+      <a class="btn btn-secondary" id="dl-story" href="#" download>
+        <i class="fa-solid fa-file-code"></i> Download Story JSON
+      </a>
+    </div>
+  </div>
+
+  <!-- Clip thumbnails -->
+  <div class="card">
+    <div class="card-title"><i class="fa-solid fa-images"></i> Scene Clips</div>
+    <div class="clips-grid" id="clips-grid"></div>
+  </div>
+
+  <!-- Tabs: JSON / Params / Probe -->
+  <div class="card">
+    <div class="card-title"><i class="fa-solid fa-code"></i> Details</div>
+    <div class="tabs">
+      <div class="tab active" data-tab="story">Story JSON</div>
+      <div class="tab" data-tab="storyboard">Storyboard</div>
+      <div class="tab" data-tab="params">Parameters</div>
+      <div class="tab" data-tab="probe">Video Info</div>
+    </div>
+    <div class="tab-panel active" id="tab-story">
+      <div class="json-box" id="story-json-box">Loading…</div>
+    </div>
+    <div class="tab-panel" id="tab-storyboard">
+      <div class="json-box" id="storyboard-json-box">Loading…</div>
+    </div>
+    <div class="tab-panel" id="tab-params">
+      <table class="param-table" id="params-table"></table>
+    </div>
+    <div class="tab-panel" id="tab-probe">
+      <div class="json-box" id="probe-json-box">Loading…</div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if job.status == 'error' %}
+  <div class="card" style="border-color:var(--error)">
+    <div class="card-title"><i class="fa-solid fa-triangle-exclamation" style="color:var(--error)"></i> Render Error</div>
+    <pre style="background:var(--bg2);padding:1rem;border-radius:8px;font-size:.8rem;color:var(--error);overflow:auto">{{ job.error }}</pre>
+    <div style="margin-top:1rem">
+      <a class="btn btn-secondary" href="/"><i class="fa-solid fa-arrow-left"></i> Try Again</a>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if job.status == 'running' or job.status == 'queued' %}
+  <!-- Also show progress from SSE -->
+  {% endif %}
+
+</div>
+
+<script>
+const JID = "{{ jid }}";
+const STATUS = "{{ job.status }}";
+
+// ── Tabs ──────────────────────────────────────────────────────────────────
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    tab.classList.add("active");
+    document.getElementById("tab-" + tab.dataset.tab).classList.add("active");
+  });
+});
+
+// ── SSE progress ──────────────────────────────────────────────────────────
+if (STATUS === "running" || STATUS === "queued") {
+  const terminal = document.getElementById("terminal");
+  const progBar  = document.getElementById("prog-bar");
+  const progScene = document.getElementById("prog-scene");
+  const progPct   = document.getElementById("prog-pct");
+  let sceneCount = 0, scenesDone = 0;
+
+  terminal.innerHTML = "";
+
+  const es = new EventSource(`/api/progress/${JID}`);
+  es.onmessage = e => {
+    const {msg} = JSON.parse(e.data);
+
+    if (msg === "__KEEPALIVE__") return;
+    if (msg === "__STREAM_END__") {
+      es.close();
+      loadResult();
+      return;
+    }
+    if (msg.startsWith("__DONE__:")) { es.close(); loadResult(); return; }
+    if (msg.startsWith("__ERROR__:")) {
+      es.close();
+      location.reload();
+      return;
+    }
+
+    // Detect scene progress
+    const sceneMatch = msg.match(/\[SCENE (\d+)\/(\d+)\]/);
+    if (sceneMatch) {
+      scenesDone = parseInt(sceneMatch[1]) - 1;
+      sceneCount = parseInt(sceneMatch[2]);
+    }
+    if (msg.includes("Done ✓")) {
+      scenesDone = parseInt((msg.match(/\[SCENE (\d+)/)||[])[1]||scenesDone+1);
+    }
+    if (sceneCount > 0) {
+      const pct = Math.min(98, Math.round((scenesDone / sceneCount) * 95));
+      progBar.style.width = pct + "%";
+      progPct.textContent = pct + "%";
+      progScene.textContent = msg.replace(/^\[.*?\]\s*/,"").substring(0,60);
+    }
+
+    // Colour-code and append to terminal
+    const span = document.createElement("span");
+    if (msg.startsWith("[SCENE"))        span.className = "log-scene";
+    else if (msg.includes("Done ✓"))     span.className = "log-done";
+    else if (msg.startsWith("__ERROR")) span.className = "log-error";
+    else if (msg.startsWith("$ "))       span.className = "log-cmd";
+    else if (msg.includes("frame="))     span.className = "log-ffmpeg";
+    span.textContent = msg + "\n";
+    terminal.appendChild(span);
+    terminal.scrollTop = terminal.scrollHeight;
+  };
+  es.onerror = () => { es.close(); setTimeout(loadResult, 2000); };
+}
+
+// ── Load result after done ─────────────────────────────────────────────────
+function loadResult() {
+  fetch(`/api/status/${JID}`)
+    .then(r => r.json())
+    .then(data => {
+      if (data.status === "done") {
+        // Reload the page to show the result template
+        location.reload();
+      } else if (data.status === "error") {
+        location.reload();
+      }
+    });
+}
+
+// ── Populate result page ──────────────────────────────────────────────────
+if (STATUS === "done") {
+  fetch(`/api/status/${JID}`)
+    .then(r => r.json())
+    .then(data => {
+      const res = data.result;
+      if (!res) return;
+
+      // Video
+      const vid = document.getElementById("final-video");
+      const src = document.getElementById("final-source");
+      if (res.final_video) {
+        src.src = "/static/output/" + JID + "/final_animation.mp4";
+        vid.load();
+        document.getElementById("dl-video").href = `/api/download/${JID}/video`;
+        document.getElementById("dl-story").href = `/api/download/${JID}/story`;
+      }
+
+      // Clips & thumbnails grid
+      const grid = document.getElementById("clips-grid");
+      const storyData = {{ job.params | tojson }};
+      const clips  = res.clips  || [];
+      const thumbs = res.thumbnails || [];
+      clips.forEach((c, i) => {
+        const card = document.createElement("div");
+        card.className = "clip-card";
+        const thumbPath = thumbs[i]
+          ? "/static/output/" + JID + "/thumbnails/" + thumbs[i].split("/").pop()
+          : "";
+        card.innerHTML = `
+          <img class="clip-thumb" src="${thumbPath}" onerror="this.style.display='none'" alt="Scene ${i+1}"/>
+          <div class="clip-label">Scene ${i+1}</div>
+          <div class="clip-sub">Clip s0${i+1}.mp4</div>
+        `;
+        card.addEventListener("click", () => {
+          const cSrc = "/static/output/" + JID + "/clips/s0" + (i+1) + ".mp4";
+          document.getElementById("final-source").src = cSrc;
+          document.getElementById("final-video").load();
+          document.getElementById("final-video").play();
+          document.getElementById("final-video").scrollIntoView({behavior:"smooth"});
+        });
+        grid.appendChild(card);
+      });
+
+      // Story JSON tab
+      if (res.story_json) {
+        fetch("/static/output/" + JID + "/story.json")
+          .then(r => r.json())
+          .then(j => {
+            document.getElementById("story-json-box").textContent = JSON.stringify(j, null, 2);
+          }).catch(()=>{});
+      }
+      // Storyboard
+      fetch("/static/output/" + JID + "/storyboard.json")
+        .then(r => r.json())
+        .then(j => {
+          document.getElementById("storyboard-json-box").textContent = JSON.stringify(j, null, 2);
+        }).catch(()=>{});
+
+      // Params table
+      const tbl = document.getElementById("params-table");
+      Object.entries(data.params || {}).forEach(([k,v]) => {
+        tbl.innerHTML += `<tr><td>${k}</td><td>${v ?? "—"}</td></tr>`;
+      });
+
+      // Probe
+      const probe = res.probe || {};
+      document.getElementById("probe-json-box").textContent = JSON.stringify(probe, null, 2);
+    });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+# Agentic Animator — Core Package

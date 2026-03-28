@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Agentic Animator — AI Frame-by-Frame Studio</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060810;--bg2:#0e1120;--card:#141828;--border:#1e2540;
+  --accent:#7c6dfa;--a2:#fa6d9a;--a3:#4dffc3;
+  --text:#dde4f5;--muted:#6b7899;
+  --ok:#4dffc3;--err:#fa6d9a;--warn:#f9c74f;
+  --r:14px;--sh:0 8px 40px rgba(0,0,0,.6);
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+
+/* Header */
+header{
+  background:linear-gradient(135deg,#10142a,#060810);
+  border-bottom:1px solid var(--border);padding:0 2rem;
+  position:sticky;top:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;height:64px;
+  backdrop-filter:blur(12px);
+}
+.logo{display:flex;align-items:center;gap:10px;font-size:1.25rem;font-weight:800;
+  background:linear-gradient(90deg,var(--accent),var(--a2),var(--a3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.logo-icon{font-size:1.5rem;-webkit-text-fill-color:var(--accent);}
+.hlinks a{color:var(--muted);text-decoration:none;font-size:.85rem;margin-left:1.5rem;transition:color .2s}
+.hlinks a:hover{color:var(--text)}
+
+/* Layout */
+.wrap{max-width:1280px;margin:0 auto;padding:2rem}
+.grid{display:grid;grid-template-columns:1fr 1.1fr;gap:2rem}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+
+/* Hero */
+.hero{text-align:center;padding:2.5rem 0 1.5rem}
+.hero h1{font-size:2.6rem;font-weight:900;letter-spacing:-.03em;
+  background:linear-gradient(135deg,var(--accent),var(--a2),var(--a3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:.6rem}
+.hero p{color:var(--muted);font-size:1rem;max-width:620px;margin:0 auto;line-height:1.7}
+
+/* How it works pills */
+.how{display:flex;justify-content:center;gap:1rem;margin:1.5rem 0 2rem;flex-wrap:wrap}
+.how-step{display:flex;align-items:center;gap:.5rem;background:var(--card);
+  border:1px solid var(--border);border-radius:999px;padding:.4rem 1rem;font-size:.8rem}
+.how-step i{color:var(--accent)}
+
+/* Card */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  padding:1.75rem;box-shadow:var(--sh);margin-bottom:1.5rem}
+.card-title{font-size:1rem;font-weight:700;margin-bottom:1.25rem;
+  display:flex;align-items:center;gap:8px;color:var(--text)}
+.card-title i{color:var(--accent)}
+
+/* Form */
+.fg{margin-bottom:1.2rem}
+label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:.35rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+textarea,input[type=text],select{
+  width:100%;background:var(--bg2);border:1px solid var(--border);
+  color:var(--text);border-radius:8px;padding:.65rem .9rem;
+  font-size:.9rem;outline:none;transition:border-color .2s;font-family:inherit}
+textarea:focus,input:focus,select:focus{border-color:var(--accent)}
+textarea{resize:vertical;min-height:96px;line-height:1.6}
+
+/* Pill selector */
+.pills{display:flex;flex-wrap:wrap;gap:.45rem}
+.pill{padding:.3rem .8rem;border-radius:999px;border:1px solid var(--border);
+  background:var(--bg2);color:var(--muted);font-size:.78rem;cursor:pointer;
+  transition:all .2s;user-select:none}
+.pill:hover{border-color:var(--accent);color:var(--text)}
+.pill.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+
+/* Preset grid */
+.preset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.5rem}
+.preset-btn{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+  padding:.5rem .7rem;font-size:.78rem;color:var(--muted);cursor:pointer;
+  transition:all .2s;text-align:left;line-height:1.3}
+.preset-btn:hover{border-color:var(--accent);color:var(--text)}
+.preset-btn.on{border-color:var(--accent);background:rgba(124,109,250,.12);color:var(--accent);font-weight:600}
+
+/* Slider */
+.slider-row{display:flex;align-items:center;gap:.75rem}
+input[type=range]{flex:1;accent-color:var(--accent);height:4px;background:var(--bg2);
+  border:none;border-radius:4px;padding:0}
+.sval{min-width:36px;text-align:right;font-weight:700;color:var(--accent)}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:.5rem;padding:.7rem 1.5rem;
+  border-radius:8px;border:none;font-size:.9rem;font-weight:700;cursor:pointer;
+  transition:all .2s;text-decoration:none;font-family:inherit}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#a855f7);color:#fff}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(124,109,250,.45)}
+.btn-primary:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-secondary{background:var(--bg2);border:1px solid var(--border);color:var(--text)}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+
+/* History */
+.hist-list{display:flex;flex-direction:column;gap:.55rem}
+.hist-item{display:flex;align-items:center;justify-content:space-between;
+  background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+  padding:.65rem 1rem;cursor:pointer;transition:border-color .2s}
+.hist-item:hover{border-color:var(--accent)}
+.hist-meta{font-size:.75rem;color:var(--muted);margin-top:2px}
+.badge{padding:.2rem .65rem;border-radius:999px;font-size:.68rem;font-weight:800;letter-spacing:.04em}
+.badge-done   {background:rgba(77,255,195,.12);color:var(--ok)}
+.badge-running{background:rgba(124,109,250,.14);color:var(--accent)}
+.badge-error  {background:rgba(250,109,154,.12);color:var(--err)}
+.badge-queued {background:rgba(249,199,79,.12); color:var(--warn)}
+
+/* Agent preview panel */
+.agent-panel{background:var(--bg2);border:1px solid var(--border);border-radius:10px;
+  padding:1rem;margin-top:1rem}
+.agent-panel-title{font-size:.75rem;font-weight:700;text-transform:uppercase;
+  letter-spacing:.08em;color:var(--accent);margin-bottom:.6rem}
+.beat-row{display:flex;align-items:center;gap:.5rem;padding:.35rem .5rem;
+  border-radius:6px;margin-bottom:.3rem;background:rgba(124,109,250,.06);
+  border:1px solid rgba(124,109,250,.1);font-size:.78rem}
+.beat-row i{color:var(--accent);width:14px}
+.beat-label{font-weight:600;flex:1}
+.beat-vfx{color:var(--muted);font-size:.7rem}
+
+/* Toast */
+#toast{position:fixed;bottom:2rem;right:2rem;background:var(--card);
+  border:1px solid var(--border);border-radius:10px;padding:.9rem 1.4rem;
+  font-size:.875rem;display:none;box-shadow:var(--sh);z-index:999;max-width:380px}
+#toast.show{display:block;animation:su .3s ease}
+#toast.ok {border-left:4px solid var(--ok)}
+#toast.err{border-left:4px solid var(--err)}
+@keyframes su{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><span class="logo-icon"><i class="fa-solid fa-person-running"></i></span>Agentic Animator</div>
+  <div class="hlinks">
+    <a href="#studio">Studio</a>
+    <a href="#history">History</a>
+    <a href="/api/jobs" target="_blank">API</a>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <h1>True Frame-by-Frame AI Animator</h1>
+    <p>The agent reads your prompt, plans the sequence, draws every single frame from scratch using skeletal kinematics — exactly like a human animator — then assembles it into a video.</p>
+  </div>
+
+  <div class="how">
+    <div class="how-step"><i class="fa-solid fa-brain"></i> Agent plans actions</div>
+    <div class="how-step"><i class="fa-solid fa-bezier-curve"></i> Inbetweener generates poses</div>
+    <div class="how-step"><i class="fa-solid fa-pen-nib"></i> Renderer draws each frame</div>
+    <div class="how-step"><i class="fa-solid fa-bolt"></i> VFX composited per frame</div>
+    <div class="how-step"><i class="fa-solid fa-film"></i> FFmpeg assembles video</div>
+  </div>
+
+  <div class="grid" id="studio">
+
+    <!-- LEFT: Settings -->
+    <div>
+      <div class="card">
+        <div class="card-title"><i class="fa-solid fa-brain"></i> Prompt — Tell the Agent What to Animate</div>
+
+        <div class="fg">
+          <label>Animation Prompt</label>
+          <textarea id="prompt" placeholder="Examples:&#10;• jab cross roundhouse kick&#10;• throw a powerful uppercut&#10;• full combo jab cross kick elbow knee&#10;• defensive high block then counter punch&#10;• slow motion roundhouse kick">jab cross roundhouse kick</textarea>
+        </div>
+
+        <!-- Quick presets -->
+        <div class="fg">
+          <label>Quick Presets</label>
+          <div class="preset-grid" id="preset-grid">
+            {% for name, val in presets.items() %}
+            <button class="preset-btn" data-val="{{ val }}" onclick="setPreset(this)">{{ name }}</button>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><i class="fa-solid fa-palette"></i> Visual Style</div>
+
+        <div class="fg">
+          <label>Drawing Style</label>
+          <div class="pills" id="style-pills">
+            {% for s in styles %}
+            <div class="pill {% if s=='anime' %}on{% endif %}" data-group="style" data-val="{{ s }}">
+              {% if s=='anime' %}<i class="fa-solid fa-star"></i> {% endif %}
+              {{ s|capitalize }}
+            </div>
+            {% endfor %}
+          </div>
+          <input type="hidden" id="style-val" value="anime"/>
+        </div>
+
+        <div class="fg">
+          <label>Frame Rate</label>
+          <div class="slider-row">
+            <input type="range" id="fps-slider" min="12" max="30" step="6" value="24"/>
+            <div class="sval" id="fps-display">24 fps</div>
+          </div>
+        </div>
+
+        <!-- Style descriptions -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.5rem">
+          <div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:.6rem .8rem;font-size:.75rem">
+            <div style="font-weight:700;color:var(--accent)">Anime</div>
+            <div style="color:var(--muted);margin-top:2px">Bold outlines, cel shading, speed lines, impact bursts</div>
+          </div>
+          <div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:.6rem .8rem;font-size:.75rem">
+            <div style="font-weight:700;color:var(--a2)">Comic</div>
+            <div style="color:var(--muted);margin-top:2px">Heavy ink, vivid color, panel borders, starburst impacts</div>
+          </div>
+          <div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:.6rem .8rem;font-size:.75rem">
+            <div style="font-weight:700;color:var(--a3)">Sketch</div>
+            <div style="color:var(--muted);margin-top:2px">Pencil tones, light shading, minimal VFX, parchment BG</div>
+          </div>
+          <div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:.6rem .8rem;font-size:.75rem">
+            <div style="font-weight:700;color:var(--warn)">Realistic</div>
+            <div style="color:var(--muted);margin-top:2px">Muted tones, subtle shading, dark background, no cartoon effects</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Agent Preview -->
+      <div class="card">
+        <div class="card-title"><i class="fa-solid fa-list-check"></i> Agent Preview <span style="font-size:.75rem;color:var(--muted);font-weight:400;margin-left:.5rem">(live plan based on your prompt)</span></div>
+        <div class="agent-panel">
+          <div class="agent-panel-title">Planned Beats</div>
+          <div id="agent-preview">
+            <div class="beat-row"><i class="fa-solid fa-circle-dot"></i><span class="beat-label">Ready Stance</span><span class="beat-vfx"></span></div>
+            <div class="beat-row"><i class="fa-solid fa-hand-fist"></i><span class="beat-label">Jab</span><span class="beat-vfx">speed lines, motion blur</span></div>
+            <div class="beat-row"><i class="fa-solid fa-hand-fist"></i><span class="beat-label">Cross</span><span class="beat-vfx">impact flash, speed lines</span></div>
+            <div class="beat-row"><i class="fa-solid fa-shoe-prints"></i><span class="beat-label">Roundhouse Kick</span><span class="beat-vfx">impact flash, dust puff</span></div>
+            <div class="beat-row"><i class="fa-solid fa-circle-dot"></i><span class="beat-label">Return to Guard</span><span class="beat-vfx"></span></div>
+          </div>
+        </div>
+        <div style="margin-top:1.25rem;display:flex;align-items:center;gap:1rem">
+          <button class="btn btn-primary" id="create-btn">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Animation
+          </button>
+          <span id="create-msg" style="font-size:.8rem;color:var(--muted)"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: How it works + History -->
+    <div>
+      <!-- Technical explainer -->
+      <div class="card">
+        <div class="card-title"><i class="fa-solid fa-gears"></i> How This Works</div>
+        <div style="display:flex;flex-direction:column;gap:1rem">
+          <div style="display:flex;gap:.85rem;align-items:flex-start">
+            <div style="min-width:36px;height:36px;border-radius:50%;background:rgba(124,109,250,.2);
+              display:grid;place-items:center;font-size:.85rem;color:var(--accent);font-weight:700">1</div>
+            <div>
+              <div style="font-weight:700;font-size:.9rem">Agent Plans the Sequence</div>
+              <div style="font-size:.8rem;color:var(--muted);margin-top:3px">Reads your prompt using NLP keyword matching and domain knowledge. Decides which actions to perform, in what order, with what timing and VFX. Outputs a structured animation plan JSON.</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:.85rem;align-items:flex-start">
+            <div style="min-width:36px;height:36px;border-radius:50%;background:rgba(77,255,195,.15);
+              display:grid;place-items:center;font-size:.85rem;color:var(--a3);font-weight:700">2</div>
+            <div>
+              <div style="font-weight:700;font-size:.9rem">Inbetweener Generates Every Pose</div>
+              <div style="font-size:.8rem;color:var(--muted);margin-top:3px">Like a human inbetweener, it takes keyframe poses (jab_windup → jab_extend → jab_recoil) and generates smooth intermediate frames using easing curves — ease_in, ease_out, bounce for impact.</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:.85rem;align-items:flex-start">
+            <div style="min-width:36px;height:36px;border-radius:50%;background:rgba(250,109,154,.15);
+              display:grid;place-items:center;font-size:.85rem;color:var(--a2);font-weight:700">3</div>
+            <div>
+              <div style="font-weight:700;font-size:.9rem">Renderer Draws Each Frame From Scratch</div>
+              <div style="font-size:.8rem;color:var(--muted);margin-top:3px">Forward kinematics computes every joint (x,y) position. Pillow draws torso, limbs, head, face, hair as geometric shapes. Every frame is different — no zooming on a photo.</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:.85rem;align-items:flex-start">
+            <div style="min-width:36px;height:36px;border-radius:50%;background:rgba(249,199,79,.12);
+              display:grid;place-items:center;font-size:.85rem;color:var(--warn);font-weight:700">4</div>
+            <div>
+              <div style="font-weight:700;font-size:.9rem">VFX Engine Composites Effects</div>
+              <div style="font-size:.8rem;color:var(--muted);margin-top:3px">Speed lines, impact flashes, shockwaves, dust puffs, motion blur, afterimages — all drawn programmatically on each frame. No stock assets, pure code geometry.</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:.85rem;align-items:flex-start">
+            <div style="min-width:36px;height:36px;border-radius:50%;background:rgba(124,109,250,.2);
+              display:grid;place-items:center;font-size:.85rem;color:var(--accent);font-weight:700">5</div>
+            <div>
+              <div style="font-weight:700;font-size:.9rem">FFmpeg Assembles the Video</div>
+              <div style="font-size:.8rem;color:var(--muted);margin-top:3px">All PNG frames are assembled into an MP4 at your chosen frame rate. The result is a true hand-drawn animation — frame count, joint positions, and effects all computed by code.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pose Library Info -->
+      <div class="card">
+        <div class="card-title"><i class="fa-solid fa-person-running"></i> Pose Library</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.45rem">
+          {% set poses = ['Jab','Cross','Jab-Cross','Roundhouse Kick','Elbow Strike','Knee Strike','Uppercut','High Block','Low Block','Full Combo'] %}
+          {% for p in poses %}
+          <div style="background:var(--bg2);border:1px solid var(--border);border-radius:7px;
+            padding:.5rem .65rem;font-size:.76rem;color:var(--muted)">
+            <i class="fa-solid fa-person-running" style="color:var(--accent);margin-right:4px"></i>{{ p }}
+          </div>
+          {% endfor %}
+        </div>
+        <div style="margin-top:.9rem;font-size:.78rem;color:var(--muted);line-height:1.6">
+          Each action has 3–7 keyframes (wind-up → peak → follow-through → recovery).
+          The inbetweener generates smooth frames between each keyframe using physics-aware easing.
+        </div>
+      </div>
+
+      <!-- History -->
+      {% if history %}
+      <div class="card" id="history">
+        <div class="card-title"><i class="fa-solid fa-clock-rotate-left"></i> Recent Jobs</div>
+        <div class="hist-list">
+          {% for job in history %}
+          <div class="hist-item" onclick="window.location='/job/{{ job.id }}'">
+            <div>
+              <div style="font-size:.88rem;font-weight:600">{{ job.params.get('prompt','')[:55] }}…</div>
+              <div class="hist-meta">
+                {{ job.params.get('style','') }} · {{ job.params.get('fps','24') }}fps ·
+                {{ job.created_at[:19].replace('T',' ') }}
+              </div>
+            </div>
+            <span class="badge badge-{{ job.status }}">{{ job.status }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── Pill selectors ────────────────────────────────────────────────────────
+document.querySelectorAll('.pill[data-group]').forEach(p => {
+  p.addEventListener('click', () => {
+    const g = p.dataset.group;
+    document.querySelectorAll(`.pill[data-group="${g}"]`).forEach(x => x.classList.remove('on'));
+    p.classList.add('on');
+    document.getElementById(g + '-val').value = p.dataset.val;
+  });
+});
+
+// ── FPS slider ────────────────────────────────────────────────────────────
+const fpsSl = document.getElementById('fps-slider');
+const fpsD  = document.getElementById('fps-display');
+fpsSl.addEventListener('input', () => fpsD.textContent = fpsSl.value + ' fps');
+
+// ── Preset buttons ────────────────────────────────────────────────────────
+function setPreset(btn) {
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('prompt').value = btn.dataset.val;
+  updateAgentPreview();
+}
+
+// ── Live agent preview ────────────────────────────────────────────────────
+const ACTION_ICONS = {
+  jab:'fa-hand-fist', cross:'fa-hand-fist', jab_cross:'fa-hands-clapping',
+  roundhouse_kick:'fa-shoe-prints', elbow_strike:'fa-person-running',
+  knee_strike:'fa-person-walking', uppercut:'fa-arrow-up',
+  combo_jab_cross_kick:'fa-bolt', high_block:'fa-shield',
+  low_block:'fa-shield-halved', rest:'fa-circle-dot',
+};
+const ACTION_VFX = {
+  jab:'speed lines · blur', cross:'impact flash · speed lines',
+  jab_cross:'impact flash · speed lines', roundhouse_kick:'impact flash · dust puff',
+  elbow_strike:'impact flash · shockwave', knee_strike:'impact flash · dust puff',
+  uppercut:'impact flash · shockwave', combo_jab_cross_kick:'afterimage · flash · shockwave',
+  high_block:'focus lines', low_block:'focus lines', rest:'',
+};
+const KW_MAP = {
+  'jab cross roundhouse kick':'jab|cross|roundhouse_kick',
+  'jab cross':'jab_cross','jab-cross':'jab_cross','one two':'jab_cross',
+  'roundhouse':'roundhouse_kick','roundhouse kick':'roundhouse_kick','kick':'roundhouse_kick',
+  'high kick':'roundhouse_kick','elbow':'elbow_strike','elbow strike':'elbow_strike',
+  'knee':'knee_strike','knee strike':'knee_strike','uppercut':'uppercut',
+  'upper cut':'uppercut','hook':'uppercut','cross':'cross','jab':'jab',
+  'combo':'combo_jab_cross_kick','combination':'combo_jab_cross_kick',
+  'full combo':'combo_jab_cross_kick','high block':'high_block','block':'high_block',
+  'low block':'low_block','defend':'high_block','guard':'high_block',
+};
+const ACTION_LABELS = {
+  jab:'Jab',cross:'Cross',jab_cross:'Jab — Cross',roundhouse_kick:'Roundhouse Kick',
+  elbow_strike:'Elbow Strike',knee_strike:'Knee Strike',uppercut:'Uppercut',
+  combo_jab_cross_kick:'Full Combo',high_block:'High Block',low_block:'Low Block',rest:'Ready Stance',
+};
+
+function updateAgentPreview() {
+  const prompt = document.getElementById('prompt').value.toLowerCase();
+  const actions = [];
+
+  // Match keywords in order of appearance
+  const sortedKws = Object.keys(KW_MAP).sort((a,b) => b.length - a.length);
+  const matched = [];
+  for (const kw of sortedKws) {
+    const idx = prompt.indexOf(kw);
+    if (idx >= 0 && !matched.some(m => Math.abs(m.idx - idx) < kw.length)) {
+      const action = KW_MAP[kw];
+      if (action.includes('|')) {
+        // Multiple actions
+        action.split('|').forEach(a => matched.push({idx: idx, action: a}));
+      } else {
+        matched.push({idx, action});
+      }
+    }
+  }
+  matched.sort((a,b) => a.idx - b.idx);
+  matched.forEach(m => actions.push(m.action));
+
+  if (!actions.length) {
+    actions.push('jab','cross','roundhouse_kick');
+  }
+
+  const beats = ['rest', ...actions, 'rest'];
+  const div = document.getElementById('agent-preview');
+  div.innerHTML = beats.map(a => `
+    <div class="beat-row">
+      <i class="fa-solid ${ACTION_ICONS[a]||'fa-circle-dot'}"></i>
+      <span class="beat-label">${ACTION_LABELS[a]||a}</span>
+      <span class="beat-vfx">${ACTION_VFX[a]||''}</span>
+    </div>
+  `).join('');
+}
+
+document.getElementById('prompt').addEventListener('input', updateAgentPreview);
+updateAgentPreview();
+
+// ── Create job ─────────────────────────────────────────────────────────────
+document.getElementById('create-btn').addEventListener('click', async () => {
+  const prompt = document.getElementById('prompt').value.trim();
+  if (!prompt) { showToast('Please enter a prompt', 'err'); return; }
+
+  const btn = document.getElementById('create-btn');
+  const msg = document.getElementById('create-msg');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Submitting…';
+  msg.textContent = '';
+
+  try {
+    const res = await fetch('/api/create', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        prompt,
+        style: document.getElementById('style-val').value,
+        fps:   parseInt(document.getElementById('fps-slider').value),
+      }),
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    showToast('Job created — redirecting…', 'ok');
+    setTimeout(() => window.location = data.redirect, 600);
+  } catch (e) {
+    showToast('Error: ' + e.message, 'err');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Generate Animation';
+  }
+});
+
+// ── Toast ─────────────────────────────────────────────────────────────────
+function showToast(msg, type='ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `show ${type}`;
+  setTimeout(() => t.className = '', 3500);
+}
+</script>
+</body>
+</html>

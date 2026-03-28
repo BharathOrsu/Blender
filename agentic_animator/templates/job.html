@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Job {{ jid }} — Agentic Animator</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060810;--bg2:#0e1120;--card:#141828;--border:#1e2540;
+  --accent:#7c6dfa;--a2:#fa6d9a;--a3:#4dffc3;
+  --text:#dde4f5;--muted:#6b7899;
+  --ok:#4dffc3;--err:#fa6d9a;--warn:#f9c74f;
+  --r:14px;--sh:0 8px 40px rgba(0,0,0,.6);
+}
+*{font-family:'Segoe UI',system-ui,sans-serif}
+body{background:var(--bg);color:var(--text);min-height:100vh}
+header{background:linear-gradient(135deg,#10142a,#060810);border-bottom:1px solid var(--border);
+  padding:0 2rem;position:sticky;top:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;height:64px}
+.logo{display:flex;align-items:center;gap:10px;font-size:1.2rem;font-weight:800;
+  background:linear-gradient(90deg,var(--accent),var(--a2),var(--a3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo i{-webkit-text-fill-color:var(--accent)}
+.back{color:var(--muted);text-decoration:none;font-size:.875rem;display:flex;align-items:center;gap:.4rem;transition:color .2s}
+.back:hover{color:var(--text)}
+.wrap{max-width:1100px;margin:0 auto;padding:2rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  padding:1.75rem;box-shadow:var(--sh);margin-bottom:1.5rem}
+.card-title{font-size:1rem;font-weight:700;margin-bottom:1.25rem;
+  display:flex;align-items:center;gap:8px}
+.card-title i{color:var(--accent)}
+
+/* Status banner */
+.status-banner{display:flex;align-items:center;gap:1rem;padding:1.1rem 1.5rem;
+  border-radius:10px;margin-bottom:1.5rem;border:1px solid var(--border);background:var(--card)}
+.s-icon{font-size:2.2rem}
+.s-title{font-size:1.2rem;font-weight:800}
+.s-sub{font-size:.82rem;color:var(--muted);margin-top:3px}
+.badge{padding:.22rem .7rem;border-radius:999px;font-size:.7rem;font-weight:800;letter-spacing:.05em;margin-left:.5rem}
+.badge-done   {background:rgba(77,255,195,.12);color:var(--ok)}
+.badge-running{background:rgba(124,109,250,.15);color:var(--accent)}
+.badge-error  {background:rgba(250,109,154,.12);color:var(--err)}
+.badge-queued {background:rgba(249,199,79,.12); color:var(--warn)}
+
+/* Terminal */
+#terminal{background:#06080f;border:1px solid var(--border);border-radius:10px;
+  font-family:'Courier New',monospace;font-size:.76rem;line-height:1.6;
+  padding:1rem 1.2rem;height:300px;overflow-y:auto;white-space:pre-wrap;word-break:break-all}
+.l-agent {color:#7c6dfa;font-weight:600}
+.l-stage {color:#4dffc3;font-weight:600}
+.l-render{color:#f9c74f}
+.l-ffmpeg{color:#fa6d9a}
+.l-done  {color:#4dffc3;font-weight:700}
+.l-err   {color:#fa6d9a;font-weight:700}
+.l-plain {color:#8892a4}
+.cursor{display:inline-block;width:7px;height:.9em;background:var(--accent);
+  animation:bl 1s step-end infinite;vertical-align:text-bottom}
+@keyframes bl{50%{opacity:0}}
+
+/* Progress */
+.prog-bg{height:9px;background:var(--bg2);border-radius:5px;overflow:hidden;margin:1rem 0 .4rem}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--a3));
+  border-radius:5px;transition:width .5s ease;width:0%}
+.prog-row{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted)}
+
+/* Video */
+video{width:100%;border-radius:10px;background:#000;box-shadow:0 4px 24px rgba(0,0,0,.6);display:block}
+
+/* Thumbnails */
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:.75rem}
+.thumb-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+  overflow:hidden;cursor:pointer;transition:border-color .2s}
+.thumb-card:hover{border-color:var(--accent)}
+.thumb-img{width:100%;height:105px;object-fit:cover;background:#0a0c18;display:block}
+.thumb-label{padding:.45rem .7rem;font-size:.78rem;font-weight:600}
+.thumb-sub  {padding:0 .7rem .45rem;font-size:.7rem;color:var(--muted)}
+
+/* Plan beats */
+.beat-table{width:100%;border-collapse:collapse}
+.beat-table td,.beat-table th{padding:.55rem .7rem;font-size:.82rem;border-bottom:1px solid var(--border)}
+.beat-table th{color:var(--muted);font-weight:700;text-transform:uppercase;font-size:.7rem;letter-spacing:.07em}
+.beat-table td:first-child{color:var(--accent);font-weight:700}
+
+/* JSON box */
+.json-box{background:#06080f;border:1px solid var(--border);border-radius:8px;
+  padding:1rem;font-family:'Courier New',monospace;font-size:.75rem;
+  max-height:300px;overflow:auto;white-space:pre;color:#8ba0c0;line-height:1.7}
+
+/* Tabs */
+.tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:1.25rem;gap:0}
+.tab{padding:.55rem 1.1rem;font-size:.85rem;cursor:pointer;color:var(--muted);
+  border-bottom:2px solid transparent;transition:all .2s}
+.tab.on{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-panel{display:none}
+.tab-panel.on{display:block}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:.5rem;padding:.65rem 1.35rem;
+  border-radius:8px;border:none;font-size:.88rem;font-weight:700;cursor:pointer;
+  transition:all .2s;text-decoration:none;font-family:inherit}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#a855f7);color:#fff}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(124,109,250,.4)}
+.btn-ok{background:var(--ok);color:#061010}
+.btn-ok:hover{opacity:.9}
+.btn-sec{background:var(--bg2);border:1px solid var(--border);color:var(--text)}
+.btn-sec:hover{border-color:var(--accent);color:var(--accent)}
+.actions{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:1rem}
+
+/* Stat pills */
+.stats{display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1.25rem}
+.stat{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+  padding:.55rem 1rem;font-size:.8rem}
+.stat-val{font-size:1.3rem;font-weight:900;color:var(--accent)}
+.stat-label{color:var(--muted);font-size:.72rem;margin-top:2px}
+
+.spin{animation:sp .8s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><i class="fa-solid fa-person-running"></i> Agentic Animator</div>
+  <a class="back" href="/"><i class="fa-solid fa-arrow-left"></i> Back to Studio</a>
+</header>
+
+<div class="wrap">
+
+  <!-- Status Banner -->
+  <div class="status-banner">
+    <div class="s-icon" id="s-icon">
+      {% if job.status=='done' %}<i class="fa-solid fa-circle-check" style="color:var(--ok)"></i>
+      {% elif job.status=='error' %}<i class="fa-solid fa-circle-xmark" style="color:var(--err)"></i>
+      {% elif job.status=='running' %}<i class="fa-solid fa-spinner spin" style="color:var(--accent)"></i>
+      {% else %}<i class="fa-solid fa-hourglass" style="color:var(--warn)"></i>
+      {% endif %}
+    </div>
+    <div>
+      <div class="s-title">
+        Job <code style="font-size:.9rem;color:var(--accent)">{{ jid }}</code>
+        <span class="badge badge-{{ job.status }}" id="s-badge">{{ job.status }}</span>
+      </div>
+      <div class="s-sub">
+        {{ job.params.get('prompt','')[:80] }} ·
+        {{ job.params.get('style','') }} · {{ job.params.get('fps','24') }} fps
+      </div>
+    </div>
+  </div>
+
+  {% if job.status in ('running','queued') %}
+  <!-- Live progress card -->
+  <div class="card">
+    <div class="card-title"><i class="fa-solid fa-terminal"></i> Live Render Progress</div>
+    <div class="prog-bg"><div class="prog-fill" id="prog-fill"></div></div>
+    <div class="prog-row">
+      <span id="prog-stage">Initialising agent…</span>
+      <span id="prog-pct">0%</span>
+    </div>
+    <div id="terminal" style="margin-top:1rem"><span class="cursor"></span></div>
+  </div>
+  {% endif %}
+
+  {% if job.status=='done' %}
+  <!-- Stats row -->
+  <div class="stats" id="stats-row">
+    <div class="stat"><div class="stat-val" id="st-frames">—</div><div class="stat-label">Frames Drawn</div></div>
+    <div class="stat"><div class="stat-val" id="st-dur">—</div><div class="stat-label">Duration</div></div>
+    <div class="stat"><div class="stat-val" id="st-fps">{{ job.params.get('fps','24') }}</div><div class="stat-label">FPS</div></div>
+    <div class="stat"><div class="stat-val" id="st-beats">—</div><div class="stat-label">Action Beats</div></div>
+    <div class="stat"><div class="stat-val" id="st-size">—</div><div class="stat-label">File Size</div></div>
+  </div>
+
+  <!-- Video player -->
+  <div class="card">
+    <div class="card-title"><i class="fa-solid fa-film"></i> Animation Output</div>
+    <video controls autoplay loop muted id="main-video">
+      <source src="/static/output/{{ jid }}/animation.mp4" type="video/mp4"/>
+    </video>
+    <div class="actions">
+      <a class="btn btn-ok" href="/api/download/{{ jid }}/video" download>
+        <i class="fa-solid fa-download"></i> Download MP4
+      </a>
+      <a class="btn btn-sec" href="/api/download/{{ jid }}/plan" download>
+        <i class="fa-solid fa-file-code"></i> Download Plan JSON
+      </a>
+      <a class="btn btn-sec" href="/">
+        <i class="fa-solid fa-plus"></i> New Animation
+      </a>
+    </div>
+  </div>
+
+  <!-- Thumbnails / Scene gallery -->
+  <div class="card">
+    <div class="card-title"><i class="fa-solid fa-images"></i> Scene Thumbnails <span style="font-size:.75rem;color:var(--muted);font-weight:400;margin-left:.4rem">(click to jump to that beat)</span></div>
+    <div class="thumbs" id="thumbs-grid"></div>
+  </div>
+
+  <!-- Tabs: Plan / JSON / Probe -->
+  <div class="card">
+    <div class="card-title"><i class="fa-solid fa-code"></i> Details</div>
+    <div class="tabs">
+      <div class="tab on" data-tab="plan">Agent Plan</div>
+      <div class="tab" data-tab="json">Plan JSON</div>
+      <div class="tab" data-tab="probe">Video Info</div>
+    </div>
+    <div class="tab-panel on" id="tab-plan">
+      <table class="beat-table" id="beat-table">
+        <thead><tr><th>#</th><th>Action</th><th>Label</th><th>VFX Applied</th><th>Speed</th><th>Reason</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="tab-panel" id="tab-json">
+      <div class="json-box" id="plan-json-box">Loading…</div>
+    </div>
+    <div class="tab-panel" id="tab-probe">
+      <div class="json-box" id="probe-box">Loading…</div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if job.status=='error' %}
+  <div class="card" style="border-color:var(--err)">
+    <div class="card-title"><i class="fa-solid fa-triangle-exclamation" style="color:var(--err)"></i> Render Failed</div>
+    <pre style="background:var(--bg2);padding:1rem;border-radius:8px;font-size:.75rem;
+      color:var(--err);overflow:auto;max-height:400px">{{ job.error }}</pre>
+    <div style="margin-top:1rem">
+      <a class="btn btn-sec" href="/"><i class="fa-solid fa-arrow-left"></i> Try Again</a>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+<script>
+const JID    = "{{ jid }}";
+const STATUS = "{{ job.status }}";
+
+// ── Tabs ──────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('on'));
+    document.querySelectorAll('.tab-panel').forEach(x => x.classList.remove('on'));
+    t.classList.add('on');
+    document.getElementById('tab-' + t.dataset.tab).classList.add('on');
+  });
+});
+
+// ── SSE progress stream ───────────────────────────────────────────────────
+if (STATUS === 'running' || STATUS === 'queued') {
+  const term   = document.getElementById('terminal');
+  const fill   = document.getElementById('prog-fill');
+  const stage  = document.getElementById('prog-stage');
+  const pct    = document.getElementById('prog-pct');
+
+  term.innerHTML = '';
+  let totalFrames = 0, doneFrames = 0;
+
+  const es = new EventSource('/api/progress/' + JID);
+  es.onmessage = e => {
+    const {msg} = JSON.parse(e.data);
+    if (!msg || msg === '__KEEPALIVE__') return;
+    if (msg === '__STREAM_END__' || msg === '__DONE__') {
+      es.close();
+      setTimeout(() => location.reload(), 1000);
+      return;
+    }
+    if (msg.startsWith('__ERROR__:')) { es.close(); setTimeout(() => location.reload(), 1500); return; }
+
+    // Parse progress
+    const fmatch = msg.match(/Frame (\d+)\/(\d+)/);
+    if (fmatch) {
+      doneFrames  = parseInt(fmatch[1]);
+      totalFrames = parseInt(fmatch[2]);
+      const p = Math.round(doneFrames / totalFrames * 85) + 10;
+      fill.style.width = p + '%';
+      pct.textContent  = p + '%';
+      stage.textContent = msg.replace(/\[.*?\]\s*/,'').substring(0, 70);
+    } else if (msg.includes('STAGE 1')) {
+      fill.style.width = '5%'; pct.textContent = '5%';
+      stage.textContent = 'Agent planning…';
+    } else if (msg.includes('STAGE 2')) {
+      fill.style.width = '15%'; pct.textContent = '15%';
+      stage.textContent = 'Generating frame sequence…';
+    } else if (msg.includes('STAGE 3')) {
+      fill.style.width = '20%'; pct.textContent = '20%';
+      stage.textContent = 'Drawing frames…';
+    } else if (msg.includes('STAGE 5')) {
+      fill.style.width = '95%'; pct.textContent = '95%';
+      stage.textContent = 'Assembling video…';
+    } else if (msg.includes('complete') || msg.includes('Done')) {
+      fill.style.width = '100%'; pct.textContent = '100%';
+    }
+
+    // Colour coding
+    let cls = 'l-plain';
+    if (msg.includes('[AGENT]'))   cls = 'l-agent';
+    else if (msg.includes('STAGE')) cls = 'l-stage';
+    else if (msg.includes('[RENDER]') || msg.includes('Frame')) cls = 'l-render';
+    else if (msg.includes('[FFMPEG]')) cls = 'l-ffmpeg';
+    else if (msg.includes('✅') || msg.includes('complete')) cls = 'l-done';
+    else if (msg.toLowerCase().includes('error')) cls = 'l-err';
+
+    const span = document.createElement('span');
+    span.className = cls;
+    span.textContent = msg + '\n';
+    term.appendChild(span);
+    term.scrollTop = term.scrollHeight;
+  };
+  es.onerror = () => { es.close(); setTimeout(() => location.reload(), 2000); };
+}
+
+// ── Load result data ──────────────────────────────────────────────────────
+if (STATUS === 'done') {
+  fetch('/api/status/' + JID)
+    .then(r => r.json())
+    .then(data => {
+      const res = data.result;
+      if (!res) return;
+
+      // Stats
+      document.getElementById('st-frames').textContent = res.total_frames || '—';
+      document.getElementById('st-dur').textContent    = res.duration_sec ? res.duration_sec.toFixed(1) + 's' : '—';
+      document.getElementById('st-beats').textContent  = (res.plan && res.plan.beats) ? res.plan.beats.length : '—';
+
+      // File size from probe
+      const probe = res.probe || {};
+      const fmt   = probe.format || {};
+      if (fmt.size) {
+        const kb = (parseInt(fmt.size) / 1024).toFixed(0);
+        document.getElementById('st-size').textContent = kb + ' KB';
+      }
+
+      // Thumbnails
+      const grid = document.getElementById('thumbs-grid');
+      const thumbs = res.thumbnails || [];
+      const plan   = res.plan || {};
+      const beats  = (plan.beats || []).filter(b => b.action !== 'rest');
+
+      if (thumbs.length === 0) {
+        grid.innerHTML = '<div style="color:var(--muted);font-size:.85rem">No thumbnails generated</div>';
+      } else {
+        thumbs.forEach((tpath, i) => {
+          const beat = beats[i] || {};
+          const card = document.createElement('div');
+          card.className = 'thumb-card';
+          card.innerHTML = `
+            <img class="thumb-img" src="${tpath}" onerror="this.style.opacity='.2'" alt="beat ${i+1}"/>
+            <div class="thumb-label">${beat.label || 'Scene ' + (i+1)}</div>
+            <div class="thumb-sub">${(beat.vfx||[]).join(' · ') || 'no vfx'}</div>
+          `;
+          card.addEventListener('click', () => {
+            const vid = document.getElementById('main-video');
+            vid.scrollIntoView({behavior:'smooth'});
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      // Beat table
+      const tbody = document.querySelector('#beat-table tbody');
+      (plan.beats || []).forEach((b, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${i+1}</td>
+          <td style="font-family:monospace;color:var(--a3);font-size:.75rem">${b.action}</td>
+          <td>${b.label}</td>
+          <td style="color:var(--warn);font-size:.75rem">${(b.vfx||[]).join(', ') || '—'}</td>
+          <td>${b.speed}×</td>
+          <td style="color:var(--muted);font-size:.75rem">${b.description}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Plan JSON
+      document.getElementById('plan-json-box').textContent = JSON.stringify(plan, null, 2);
+
+      // Probe JSON
+      document.getElementById('probe-box').textContent = JSON.stringify(probe, null, 2);
+    });
+}
+</script>
+</body>
+</html>
