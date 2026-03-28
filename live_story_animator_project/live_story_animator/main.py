@@ -1,124 +1,172 @@
+"""
+main.py — Enhanced CLI for Live Story Animator.
+
+Usage:
+  python main.py --prompt "..." --image assets/reference.png [OPTIONS]
+
+Options:
+  --prompt      TEXT    Story prompt (required)
+  --image       PATH    Reference image path (required)
+  --duration    INT     Total duration in seconds (default: 20)
+  --style       TEXT    Visual style: cinematic|anime|documentary|comic|dream
+  --preset      TEXT    Scene preset: martial_arts|hero_journey|training_montage|custom
+  --resolution  WxH     Output resolution (default: 1280x720)
+  --fps         INT     Frame rate (default: 24)
+  --no-crossfade        Disable crossfade transitions
+  --title       TEXT    Optional animation title
+  --scenes      PATH    Path to custom scenes JSON file (use with --preset custom)
+  --output-dir  PATH    Output directory (default: ./output)
+  --serve               Also start the web UI after rendering
+"""
+
 from __future__ import annotations
+
 import argparse
 import json
-import os
-import shlex
-import subprocess
+import sys
 from pathlib import Path
 
+# Ensure the package root is on the path when run directly
+sys.path.insert(0, str(Path(__file__).parent))
 
-def run(cmd: str, cwd: str | None = None):
-    print(f"\n$ {cmd}")
-    result = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True)
-    if result.stdout:
-        print(result.stdout.rstrip())
-    if result.stderr:
-        print(result.stderr.rstrip())
-    if result.returncode != 0:
-        raise SystemExit(result.returncode)
-    return result
+from core.animator import (
+    CAMERA_MOTIONS, PRESET_SCENES, STYLE_FILTERS,
+    build_story, render_animation,
+)
 
-
-def make_story(prompt: str, image_path: str, duration: int):
-    return {
-        "title": "Martial Arts Training — 20s Character Animatic",
-        "prompt": prompt,
-        "reference_image": image_path,
-        "duration_sec": duration,
-        "style": "stylized motion animatic from concept art reference",
-        "character": {
-            "summary": "Athletic woman with dark tied-back hair, grey sleeveless training top, dark pants, calm focused expression, strong shoulders and arms.",
-            "source": image_path,
-        },
-        "scenes": [
-            {
-                "id": "s01",
-                "start": 0,
-                "end": 5,
-                "label": "Centering stance",
-                "action": "The fighter stands in profile, breathes in, settles weight, and prepares for training.",
-                "overlay": "Centering stance"
-            },
-            {
-                "id": "s02",
-                "start": 5,
-                "end": 10,
-                "label": "Guard up",
-                "action": "She raises her mental guard, shoulders engage, and focus sharpens before the drill begins.",
-                "overlay": "Guard up"
-            },
-            {
-                "id": "s03",
-                "start": 10,
-                "end": 15,
-                "label": "Strike drill",
-                "action": "The sequence implies fast martial arts repetitions: jab, elbow, knee, and reset rhythm.",
-                "overlay": "Strike drill"
-            },
-            {
-                "id": "s04",
-                "start": 15,
-                "end": 20,
-                "label": "Controlled finish",
-                "action": "Training ends with a disciplined exhale and composed ready posture.",
-                "overlay": "Controlled finish"
-            }
-        ]
-    }
+try:
+    from rich.console import Console
+    from rich.panel import Panel
+    from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, TimeElapsedColumn
+    from rich.table import Table
+    from rich import print as rprint
+    HAS_RICH = True
+    console = Console()
+except ImportError:
+    HAS_RICH = False
 
 
-def ffmpeg_clip(image: Path, text: str, duration: int, out_path: Path, zoom_expr: str, x_expr: str, y_expr: str):
-    safe_text = text.replace(':', '\\:').replace("'", "\\'")
-    cmd = (
-        f"ffmpeg -y -loop 1 -i {shlex.quote(str(image))} "
-        f"-f lavfi -i anullsrc=r=48000:cl=stereo -shortest "
-        f"-filter_complex \""
-        f"[0:v]scale=1280:1920,zoompan=z='{zoom_expr}':x='{x_expr}':y='{y_expr}':"
-        f"d={duration*24}:s=1280x720:fps=24,"
-        f"drawbox=x=0:y=610:w=1280:h=110:color=black@0.35:t=fill,"
-        f"drawtext=text='{safe_text}':fontcolor=white:fontsize=42:x=(w-text_w)/2:y=645"
-        f"[v]\" "
-        f"-map \"[v]\" -map 1:a -t {duration} -c:v libx264 -pix_fmt yuv420p -c:a aac {shlex.quote(str(out_path))}"
-    )
-    run(cmd)
+def progress_cb(msg: str):
+    if HAS_RICH:
+        if msg.startswith("[SCENE"):
+            console.print(f"[bold cyan]{msg}[/bold cyan]")
+        elif "Done ✓" in msg:
+            console.print(f"[bold green]{msg}[/bold green]")
+        elif msg.startswith("$ "):
+            console.print(f"[dim]{msg[:100]}[/dim]")
+        elif "frame=" in msg or "time=" in msg:
+            # FFmpeg progress — print on same line
+            console.print(f"[yellow]{msg[:90]}[/yellow]", end="\r")
+        elif "error" in msg.lower():
+            console.print(f"[bold red]{msg}[/bold red]")
+        else:
+            console.print(msg)
+    else:
+        print(msg, flush=True)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Live Story Animator Demo")
-    parser.add_argument("--prompt", required=True)
-    parser.add_argument("--image", required=True)
-    parser.add_argument("--duration", type=int, default=20)
+    parser = argparse.ArgumentParser(
+        description="Live Story Animator — turn images into animated stories",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=__doc__,
+    )
+    parser.add_argument("--prompt",      required=True,  help="Story prompt")
+    parser.add_argument("--image",       required=True,  help="Reference image path")
+    parser.add_argument("--duration",    type=int, default=20, help="Duration in seconds")
+    parser.add_argument("--style",       default="cinematic",
+                        choices=list(STYLE_FILTERS.keys()), help="Visual style")
+    parser.add_argument("--preset",      default="martial_arts",
+                        choices=list(PRESET_SCENES.keys()), help="Scene preset")
+    parser.add_argument("--resolution",  default="1280x720", help="Output resolution WxH")
+    parser.add_argument("--fps",         type=int, default=24, help="Frame rate")
+    parser.add_argument("--no-crossfade", action="store_true", help="Disable crossfade")
+    parser.add_argument("--title",       default=None, help="Animation title")
+    parser.add_argument("--scenes",      default=None, help="Path to custom scenes JSON")
+    parser.add_argument("--output-dir",  default=None, help="Output directory (default: ./output)")
+    parser.add_argument("--serve",       action="store_true", help="Start web UI after render")
     args = parser.parse_args()
 
-    root = Path(__file__).parent
-    output = root / "output"
-    clips = output / "clips"
-    output.mkdir(exist_ok=True)
-    clips.mkdir(exist_ok=True)
+    root      = Path(__file__).parent
+    image_path = Path(args.image)
+    if not image_path.exists():
+        print(f"ERROR: Image not found: {image_path}", file=sys.stderr)
+        sys.exit(1)
 
-    story = make_story(args.prompt, args.image, args.duration)
-    story_path = output / "story.json"
-    storyboard_path = output / "storyboard.json"
-    story_path.write_text(json.dumps(story, indent=2))
-    storyboard_path.write_text(json.dumps({"shots": story["scenes"]}, indent=2))
-    print(f"Wrote {story_path}")
-    print(f"Wrote {storyboard_path}")
+    output_dir = Path(args.output_dir) if args.output_dir else root / "output"
+    output_dir.mkdir(parents=True, exist_ok=True)
 
-    scene_params = [
-        ("Centering stance", 5, "min(zoom+0.0008,1.12)", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)-140", clips / "s01.mp4"),
-        ("Guard up", 5, "min(zoom+0.0012,1.18)", "iw/2-(iw/zoom/2)+60", "ih/2-(ih/zoom/2)-80", clips / "s02.mp4"),
-        ("Strike drill", 5, "if(lte(on,60),1.0+on*0.0022,1.132-(on-60)*0.0012)", "iw/2-(iw/zoom/2)+110", "ih/2-(ih/zoom/2)-30", clips / "s03.mp4"),
-        ("Controlled finish", 5, "max(1.0,1.16-on*0.0013)", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)-100", clips / "s04.mp4"),
-    ]
+    # Load custom scenes
+    custom_scenes = None
+    if args.preset == "custom":
+        if not args.scenes:
+            print("ERROR: --scenes <file.json> required when --preset custom", file=sys.stderr)
+            sys.exit(1)
+        custom_scenes = json.loads(Path(args.scenes).read_text())
 
-    for text, dur, z, x, y, out_path in scene_params:
-        ffmpeg_clip(Path(args.image), text, dur, out_path, z, x, y)
+    if HAS_RICH:
+        console.print(Panel.fit(
+            f"[bold]Live Story Animator[/bold]\n"
+            f"[cyan]Prompt:[/cyan]     {args.prompt[:70]}\n"
+            f"[cyan]Image:[/cyan]      {image_path}\n"
+            f"[cyan]Style:[/cyan]      {args.style}\n"
+            f"[cyan]Preset:[/cyan]     {args.preset}\n"
+            f"[cyan]Duration:[/cyan]   {args.duration}s\n"
+            f"[cyan]Resolution:[/cyan] {args.resolution} @ {args.fps}fps\n"
+            f"[cyan]Crossfade:[/cyan]  {not args.no_crossfade}",
+            title="🎬 Configuration",
+            border_style="bright_blue",
+        ))
+    else:
+        print(f"\n=== Live Story Animator ===")
+        print(f"Prompt:     {args.prompt}")
+        print(f"Image:      {image_path}")
+        print(f"Style:      {args.style}")
+        print(f"Preset:     {args.preset}")
+        print(f"Duration:   {args.duration}s")
+        print(f"Resolution: {args.resolution} @ {args.fps}fps")
+        print(f"Crossfade:  {not args.no_crossfade}\n")
 
-    concat_file = output / "concat.txt"
-    concat_file.write_text("".join([f"file '{(clips / f's0{i}.mp4').resolve()}'\n" for i in range(1,5)]))
-    run(f"ffmpeg -y -f concat -safe 0 -i {shlex.quote(str(concat_file))} -c copy {shlex.quote(str(output / 'final_animation.mp4'))}")
-    run(f"ffprobe -v error -show_entries format=duration,size -of json {shlex.quote(str(output / 'final_animation.mp4'))}")
-    print("\nDone. Final video:", output / "final_animation.mp4")
+    story = build_story(
+        prompt=args.prompt,
+        image_path=str(image_path),
+        duration=args.duration,
+        style=args.style,
+        preset=args.preset,
+        custom_scenes=custom_scenes,
+        title=args.title,
+    )
+
+    result = render_animation(
+        story=story,
+        output_dir=output_dir,
+        resolution=args.resolution,
+        fps=args.fps,
+        crossfade=not args.no_crossfade,
+        progress_cb=progress_cb,
+    )
+
+    if HAS_RICH:
+        tbl = Table(title="Render Results", border_style="bright_blue")
+        tbl.add_column("Output", style="cyan")
+        tbl.add_column("Path", style="green")
+        tbl.add_row("Final Video",     result["final_video"])
+        tbl.add_row("Story JSON",      result["story_json"])
+        tbl.add_row("Storyboard JSON", result["storyboard_json"])
+        for i, c in enumerate(result["clips"], 1):
+            tbl.add_row(f"Clip {i}", c)
+        console.print(tbl)
+        console.print(f"\n✅ [bold green]Done![/bold green] Final video → [yellow]{result['final_video']}[/yellow]\n")
+    else:
+        print("\n=== Done! ===")
+        print(f"Final video:  {result['final_video']}")
+        print(f"Story JSON:   {result['story_json']}")
+        print(f"Storyboard:   {result['storyboard_json']}")
+
+    if args.serve:
+        print("\nStarting web UI…")
+        import subprocess
+        subprocess.run([sys.executable, str(root / "app.py")])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Live Story Animator</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <style>
+    /* ── Reset & Variables ─────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0d0f18;
+      --bg2: #141724;
+      --card: #1b1f30;
+      --border: #2a2f47;
+      --accent: #6c63ff;
+      --accent2: #ff6584;
+      --accent3: #43d9ad;
+      --text: #e2e8f4;
+      --muted: #8892a4;
+      --success: #43d9ad;
+      --error: #ff6584;
+      --warning: #f59e0b;
+      --radius: 14px;
+      --shadow: 0 8px 32px rgba(0,0,0,0.45);
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* ── Header ─────────────────────────────────────────── */
+    header {
+      background: linear-gradient(135deg, #1a1d2e 0%, #0d0f18 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px;
+      backdrop-filter: blur(10px);
+    }
+    .logo {
+      display: flex; align-items: center; gap: 12px;
+      font-size: 1.3rem; font-weight: 700;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .logo i { -webkit-text-fill-color: var(--accent); font-size: 1.5rem; }
+    .header-links { display: flex; gap: 1rem; }
+    .header-links a {
+      color: var(--muted); text-decoration: none; font-size: 0.875rem;
+      transition: color 0.2s;
+    }
+    .header-links a:hover { color: var(--text); }
+
+    /* ── Layout ──────────────────────────────────────────── */
+    .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+    @media (max-width: 800px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    /* ── Cards ───────────────────────────────────────────── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 1.05rem; font-weight: 600;
+      margin-bottom: 1.25rem;
+      display: flex; align-items: center; gap: 8px;
+      color: var(--text);
+    }
+    .card-title i { color: var(--accent); }
+
+    /* ── Drop Zone ───────────────────────────────────────── */
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s;
+      position: relative;
+      background: rgba(108, 99, 255, 0.03);
+    }
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(108, 99, 255, 0.09);
+    }
+    .drop-zone .icon { font-size: 2.5rem; color: var(--muted); margin-bottom: .75rem; }
+    .drop-zone p { color: var(--muted); font-size: .9rem; }
+    .drop-zone strong { color: var(--accent); }
+    #file-input { display: none; }
+    #preview-wrap { margin-top: 1rem; display: none; }
+    #preview-wrap img { max-height: 220px; border-radius: 8px; width: 100%; object-fit: cover; }
+    #preview-name { font-size: .8rem; color: var(--muted); margin-top: .4rem; }
+
+    /* ── Form Controls ───────────────────────────────────── */
+    .form-group { margin-bottom: 1.25rem; }
+    label { display: block; font-size: .875rem; color: var(--muted); margin-bottom: .4rem; }
+    input[type=text], input[type=number], select, textarea {
+      width: 100%;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: .6rem .85rem;
+      font-size: .9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 80px; font-family: inherit; }
+
+    /* ── Pill / Tag Selectors ────────────────────────────── */
+    .pill-group { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .pill {
+      padding: .35rem .85rem; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--bg2);
+      color: var(--muted); font-size: .8rem; cursor: pointer;
+      transition: all 0.2s; user-select: none;
+    }
+    .pill:hover { border-color: var(--accent); color: var(--text); }
+    .pill.active {
+      background: var(--accent); border-color: var(--accent);
+      color: #fff; font-weight: 600;
+    }
+
+    /* ── Range Slider ────────────────────────────────────── */
+    .slider-row { display: flex; align-items: center; gap: .75rem; }
+    input[type=range] {
+      flex: 1; accent-color: var(--accent);
+      background: var(--bg2); border: none; height: 4px;
+      border-radius: 4px; padding: 0;
+    }
+    .slider-val {
+      min-width: 48px; text-align: right;
+      font-weight: 600; color: var(--accent);
+    }
+
+    /* ── Custom Scenes Editor ────────────────────────────── */
+    #custom-scenes-editor { display: none; }
+    .scene-row {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 8px; padding: .85rem; margin-bottom: .75rem;
+    }
+    .scene-row-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: .5rem;
+    }
+    .scene-num {
+      font-size: .75rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .08em; color: var(--accent);
+    }
+    .btn-icon {
+      background: none; border: none; color: var(--muted);
+      cursor: pointer; padding: .2rem .5rem; border-radius: 4px;
+      transition: color 0.2s;
+    }
+    .btn-icon:hover { color: var(--error); }
+    .scene-fields { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+    .scene-fields .full-width { grid-column: 1 / -1; }
+
+    /* ── Buttons ─────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: .5rem;
+      padding: .7rem 1.5rem; border-radius: 8px;
+      border: none; font-size: .9rem; font-weight: 600;
+      cursor: pointer; transition: all 0.2s; text-decoration: none;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      color: #fff;
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(108,99,255,.4); }
+    .btn-primary:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+    .btn-secondary {
+      background: var(--bg2); border: 1px solid var(--border); color: var(--text);
+    }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-danger { background: var(--error); color: #fff; }
+    .btn-sm { padding: .4rem .9rem; font-size: .8rem; }
+
+    /* ── Submit area ─────────────────────────────────────── */
+    .submit-area {
+      display: flex; align-items: center; gap: 1rem; margin-top: 1.5rem;
+    }
+
+    /* ── History ─────────────────────────────────────────── */
+    .history-list { display: flex; flex-direction: column; gap: .6rem; }
+    .history-item {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 8px; padding: .7rem 1rem; cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .history-item:hover { border-color: var(--accent); }
+    .history-meta { font-size: .78rem; color: var(--muted); }
+    .badge {
+      padding: .2rem .65rem; border-radius: 999px; font-size: .7rem; font-weight: 700;
+    }
+    .badge-done    { background: rgba(67,217,173,.15); color: var(--success); }
+    .badge-running { background: rgba(108,99,255,.15); color: var(--accent); }
+    .badge-error   { background: rgba(255,101,132,.15); color: var(--error); }
+    .badge-queued  { background: rgba(245,158,11,.15);  color: var(--warning); }
+
+    /* ── Toast ───────────────────────────────────────────── */
+    #toast {
+      position: fixed; bottom: 2rem; right: 2rem;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: .9rem 1.4rem;
+      font-size: .875rem; display: none;
+      box-shadow: var(--shadow); z-index: 999;
+      max-width: 380px;
+    }
+    #toast.show { display: block; animation: slide-up .3s ease; }
+    #toast.success { border-left: 4px solid var(--success); }
+    #toast.error   { border-left: 4px solid var(--error); }
+    @keyframes slide-up {
+      from { transform: translateY(20px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+
+    /* ── Hero / Intro ────────────────────────────────────── */
+    .hero {
+      text-align: center; padding: 2.5rem 1rem 1.5rem;
+    }
+    .hero h1 {
+      font-size: 2.4rem; font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--accent2), var(--accent3));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: .5rem;
+    }
+    .hero p { color: var(--muted); font-size: 1rem; max-width: 560px; margin: 0 auto; }
+
+    /* ── Steps indicator ─────────────────────────────────── */
+    .steps {
+      display: flex; justify-content: center; gap: 2rem;
+      margin: 1.5rem 0 2rem; flex-wrap: wrap;
+    }
+    .step {
+      display: flex; align-items: center; gap: .5rem;
+      font-size: .82rem; color: var(--muted);
+    }
+    .step-num {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: var(--border); display: grid; place-items: center;
+      font-size: .75rem; font-weight: 700;
+    }
+    .step.active .step-num { background: var(--accent); color: #fff; }
+    .step.active { color: var(--text); }
+
+    /* ── Divider ─────────────────────────────────────────── */
+    .divider { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+    .section-title {
+      font-size: .75rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .1em; color: var(--muted); margin-bottom: .75rem;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────────────────── -->
+<header>
+  <div class="logo">
+    <i class="fa-solid fa-film"></i>
+    Live Story Animator
+  </div>
+  <div class="header-links">
+    <a href="#create">Create</a>
+    <a href="#history">History</a>
+    <a href="/api/jobs">API</a>
+  </div>
+</header>
+
+<!-- ── Hero ─────────────────────────────────────────────────────────────── -->
+<div class="container">
+  <div class="hero">
+    <h1>Turn Images Into Animated Stories</h1>
+    <p>Upload a reference image, describe your story, pick a style — we'll render a cinematic short film in seconds.</p>
+  </div>
+
+  <div class="steps">
+    <div class="step active"><div class="step-num">1</div> Upload Image</div>
+    <div class="step active"><div class="step-num">2</div> Configure Story</div>
+    <div class="step active"><div class="step-num">3</div> Render &amp; Download</div>
+  </div>
+
+  <!-- ── Main Grid ──────────────────────────────────────────────────────── -->
+  <div class="grid-2" id="create">
+
+    <!-- LEFT: Upload + Settings -->
+    <div>
+      <div class="card" style="margin-bottom:1.5rem">
+        <div class="card-title"><i class="fa-solid fa-image"></i> Reference Image</div>
+        <div class="drop-zone" id="drop-zone">
+          <div class="icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+          <p>Drag &amp; drop your image here<br><strong>or click to browse</strong></p>
+          <p style="margin-top:.4rem;font-size:.75rem">PNG, JPG, WEBP · max 30 MB</p>
+        </div>
+        <input type="file" id="file-input" accept=".png,.jpg,.jpeg,.webp"/>
+        <div id="preview-wrap">
+          <img id="preview-img" src="" alt="preview"/>
+          <div id="preview-name"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><i class="fa-solid fa-sliders"></i> Animation Settings</div>
+
+        <!-- Style -->
+        <div class="form-group">
+          <label>Visual Style</label>
+          <div class="pill-group" id="style-pills">
+            {% for s in styles %}
+            <div class="pill {% if s=='cinematic' %}active{% endif %}"
+                 data-group="style" data-val="{{s}}">{{s|capitalize}}</div>
+            {% endfor %}
+          </div>
+          <input type="hidden" id="style-val" value="cinematic"/>
+        </div>
+
+        <!-- Preset -->
+        <div class="form-group">
+          <label>Scene Preset</label>
+          <div class="pill-group" id="preset-pills">
+            {% for p in presets %}
+            <div class="pill {% if p=='martial_arts' %}active{% endif %}"
+                 data-group="preset" data-val="{{p}}">{{p|replace('_',' ')|title}}</div>
+            {% endfor %}
+          </div>
+          <input type="hidden" id="preset-val" value="martial_arts"/>
+        </div>
+
+        <!-- Duration -->
+        <div class="form-group">
+          <label>Duration (seconds)</label>
+          <div class="slider-row">
+            <input type="range" id="duration-slider" min="8" max="60" step="4" value="20"/>
+            <div class="slider-val" id="duration-display">20s</div>
+          </div>
+        </div>
+
+        <!-- Resolution -->
+        <div class="form-group">
+          <label>Resolution</label>
+          <div class="pill-group" id="res-pills">
+            <div class="pill" data-group="resolution" data-val="854x480">480p</div>
+            <div class="pill active" data-group="resolution" data-val="1280x720">720p</div>
+            <div class="pill" data-group="resolution" data-val="1920x1080">1080p</div>
+          </div>
+          <input type="hidden" id="resolution-val" value="1280x720"/>
+        </div>
+
+        <!-- FPS + Crossfade -->
+        <div style="display:flex;gap:1rem">
+          <div class="form-group" style="flex:1">
+            <label>Frame Rate</label>
+            <div class="pill-group">
+              <div class="pill active" data-group="fps" data-val="24">24 fps</div>
+              <div class="pill" data-group="fps" data-val="30">30 fps</div>
+            </div>
+            <input type="hidden" id="fps-val" value="24"/>
+          </div>
+          <div class="form-group" style="flex:1">
+            <label>Crossfade Transitions</label>
+            <div class="pill-group">
+              <div class="pill active" data-group="crossfade" data-val="true">Enabled</div>
+              <div class="pill" data-group="crossfade" data-val="false">Disabled</div>
+            </div>
+            <input type="hidden" id="crossfade-val" value="true"/>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Story + Scenes -->
+    <div>
+      <div class="card" style="margin-bottom:1.5rem">
+        <div class="card-title"><i class="fa-solid fa-pen-nib"></i> Story Details</div>
+
+        <div class="form-group">
+          <label>Title <span style="color:var(--muted)">(optional)</span></label>
+          <input type="text" id="title-input" placeholder="My Epic Animation"/>
+        </div>
+
+        <div class="form-group">
+          <label>Prompt</label>
+          <textarea id="prompt-input" placeholder="Describe the animation you want to create. Be vivid and detailed!">Create a 20 second cinematic animation of the person in the reference image training in martial arts.</textarea>
+        </div>
+      </div>
+
+      <!-- Custom Scenes Editor -->
+      <div class="card" id="custom-scenes-editor">
+        <div class="card-title">
+          <i class="fa-solid fa-clapperboard"></i> Custom Scenes
+          <button class="btn btn-secondary btn-sm" id="add-scene-btn" style="margin-left:auto">
+            <i class="fa-solid fa-plus"></i> Add Scene
+          </button>
+        </div>
+        <div id="scenes-container"></div>
+      </div>
+
+      <!-- Per-scene camera info (shown for presets) -->
+      <div class="card" id="preset-info-card">
+        <div class="card-title"><i class="fa-solid fa-video"></i> Scene Breakdown</div>
+        <div id="preset-scenes-preview"></div>
+      </div>
+
+      <div class="submit-area">
+        <button class="btn btn-primary" id="create-btn" disabled>
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          Generate Animation
+        </button>
+        <span id="submit-msg" style="font-size:.8rem;color:var(--muted)">Upload an image to begin</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── History ──────────────────────────────────────────────────────── -->
+  {% if history %}
+  <hr class="divider" style="margin-top:2.5rem"/>
+  <div id="history" style="margin-top:.5rem">
+    <div class="card-title" style="font-size:1.1rem;margin-bottom:1rem">
+      <i class="fa-solid fa-clock-rotate-left" style="color:var(--accent)"></i>
+      Recent Jobs
+    </div>
+    <div class="history-list">
+      {% for job in history %}
+      <div class="history-item" onclick="window.location='/job/{{job.id}}'">
+        <div>
+          <div style="font-size:.9rem;font-weight:600">
+            {{ job.params.get('title') or ('Job ' + job.id) }}
+          </div>
+          <div class="history-meta">
+            {{ job.params.get('preset','').replace('_',' ') }} · 
+            {{ job.params.get('style','') }} · 
+            {{ job.params.get('duration','') }}s · 
+            {{ job.created_at[:19].replace('T',' ') }}
+          </div>
+        </div>
+        <span class="badge badge-{{job.status}}">{{job.status}}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ── Toast ──────────────────────────────────────────────────────────── -->
+<div id="toast"></div>
+
+<script>
+// ── Preset scene data ─────────────────────────────────────────────────────
+const PRESETS = {{ presets | tojson }};
+const CAMERAS = {{ cameras | tojson }};
+const PRESET_SCENES_DATA = {
+  martial_arts: [
+    { label:"Centering stance", action:"Fighter breathes in, settles weight, prepares.", camera:"static" },
+    { label:"Guard up",         action:"Shoulders engage, focus sharpens for the drill.", camera:"zoom_in" },
+    { label:"Strike drill",     action:"Jab, elbow, knee — relentless strike rhythm.",   camera:"shake" },
+    { label:"Controlled finish",action:"Disciplined exhale, composed ready posture.",    camera:"zoom_out" },
+  ],
+  hero_journey: [
+    { label:"The Call",    action:"Hero stands at a crossroads, destiny calling.",           camera:"pan_left" },
+    { label:"The Trial",   action:"Hero faces impossible odds, pushing through.",            camera:"shake"    },
+    { label:"The Turn",    action:"A moment of clarity — inner strength discovered.",        camera:"zoom_in"  },
+    { label:"The Victory", action:"Hero stands triumphant, gazing at the horizon.",          camera:"zoom_out" },
+  ],
+  training_montage: [
+    { label:"Warm Up",     action:"Slow deliberate warm-up. Body awakening.",               camera:"pan_right" },
+    { label:"Push Harder", action:"Intensity climbs — sweat, every rep burning.",            camera:"shake"     },
+    { label:"The Grind",   action:"Relentless repetition — the grind that builds greatness.",camera:"zoom_in"   },
+    { label:"Peak Form",   action:"Movements sharp and powerful — peak performance.",        camera:"zoom_out"  },
+  ],
+  custom: [],
+};
+
+// ── State ─────────────────────────────────────────────────────────────────
+let selectedFile = null;
+let customScenes = [];
+let presetVal = "martial_arts";
+let styleVal  = "cinematic";
+let resVal    = "1280x720";
+let fpsVal    = "24";
+let crossfadeVal = "true";
+
+// ── Drop zone ─────────────────────────────────────────────────────────────
+const dropZone   = document.getElementById("drop-zone");
+const fileInput  = document.getElementById("file-input");
+const previewWrap = document.getElementById("preview-wrap");
+const previewImg  = document.getElementById("preview-img");
+const previewName = document.getElementById("preview-name");
+
+dropZone.addEventListener("click", () => fileInput.click());
+dropZone.addEventListener("dragover", e => { e.preventDefault(); dropZone.classList.add("drag-over"); });
+dropZone.addEventListener("dragleave",()=> dropZone.classList.remove("drag-over"));
+dropZone.addEventListener("drop", e => {
+  e.preventDefault(); dropZone.classList.remove("drag-over");
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener("change", () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); });
+
+function handleFile(f) {
+  selectedFile = f;
+  const url = URL.createObjectURL(f);
+  previewImg.src = url;
+  previewName.textContent = `${f.name} (${(f.size/1024/1024).toFixed(1)} MB)`;
+  previewWrap.style.display = "block";
+  dropZone.querySelector(".icon").innerHTML = '<i class="fa-solid fa-check-circle" style="color:var(--success)"></i>';
+  enableSubmit();
+}
+
+// ── Pill selectors ────────────────────────────────────────────────────────
+document.querySelectorAll(".pill").forEach(pill => {
+  pill.addEventListener("click", () => {
+    const group = pill.dataset.group;
+    document.querySelectorAll(`.pill[data-group="${group}"]`).forEach(p => p.classList.remove("active"));
+    pill.classList.add("active");
+    const val = pill.dataset.val;
+    if (group === "style")      { styleVal  = val; document.getElementById("style-val").value = val; }
+    if (group === "preset")     { presetVal = val; document.getElementById("preset-val").value = val; updatePresetUI(); }
+    if (group === "resolution") { resVal    = val; document.getElementById("resolution-val").value = val; }
+    if (group === "fps")        { fpsVal    = val; document.getElementById("fps-val").value = val; }
+    if (group === "crossfade")  { crossfadeVal = val; document.getElementById("crossfade-val").value = val; }
+  });
+});
+
+// ── Duration slider ───────────────────────────────────────────────────────
+const slider  = document.getElementById("duration-slider");
+const display = document.getElementById("duration-display");
+slider.addEventListener("input", () => display.textContent = slider.value + "s");
+
+// ── Preset / custom scenes UI ─────────────────────────────────────────────
+const presetInfoCard = document.getElementById("preset-info-card");
+const customEditor   = document.getElementById("custom-scenes-editor");
+const previewDiv     = document.getElementById("preset-scenes-preview");
+
+function updatePresetUI() {
+  if (presetVal === "custom") {
+    presetInfoCard.style.display = "none";
+    customEditor.style.display   = "block";
+    if (customScenes.length === 0) addScene();
+  } else {
+    presetInfoCard.style.display = "block";
+    customEditor.style.display   = "none";
+    renderPresetPreview();
+  }
+}
+
+function renderPresetPreview() {
+  const scenes = PRESET_SCENES_DATA[presetVal] || [];
+  const camIcons = { zoom_in:'fa-magnifying-glass-plus', zoom_out:'fa-magnifying-glass-minus',
+                     pan_left:'fa-arrow-left', pan_right:'fa-arrow-right',
+                     shake:'fa-wave-square', static:'fa-pause' };
+  previewDiv.innerHTML = scenes.map((s,i) => `
+    <div style="display:flex;gap:.75rem;align-items:flex-start;margin-bottom:.85rem;">
+      <div style="min-width:26px;height:26px;border-radius:50%;background:var(--accent);
+                  display:grid;place-items:center;font-size:.7rem;font-weight:700;color:#fff">${i+1}</div>
+      <div>
+        <div style="font-weight:600;font-size:.88rem">${s.label}
+          <span style="margin-left:.5rem;font-size:.75rem;color:var(--muted)">
+            <i class="fa-solid ${camIcons[s.camera]||'fa-video'}"></i> ${s.camera.replace('_',' ')}
+          </span>
+        </div>
+        <div style="font-size:.8rem;color:var(--muted)">${s.action}</div>
+      </div>
+    </div>
+  `).join("");
+}
+renderPresetPreview();
+
+// ── Custom scenes editor ──────────────────────────────────────────────────
+const scenesContainer = document.getElementById("scenes-container");
+document.getElementById("add-scene-btn").addEventListener("click", addScene);
+
+function addScene(data={}) {
+  const idx = customScenes.length;
+  const scene = {
+    id: `s${String(idx+1).padStart(2,"0")}`,
+    label: data.label || `Scene ${idx+1}`,
+    action: data.action || "",
+    overlay: data.overlay || `Scene ${idx+1}`,
+    camera: data.camera || "zoom_in",
+  };
+  customScenes.push(scene);
+  renderScenes();
+}
+
+function removeScene(idx) {
+  customScenes.splice(idx, 1);
+  renderScenes();
+}
+
+function renderScenes() {
+  scenesContainer.innerHTML = "";
+  customScenes.forEach((sc, idx) => {
+    const div = document.createElement("div");
+    div.className = "scene-row";
+    div.innerHTML = `
+      <div class="scene-row-header">
+        <span class="scene-num">Scene ${idx+1}</span>
+        <button class="btn-icon" onclick="removeScene(${idx})"><i class="fa-solid fa-trash"></i></button>
+      </div>
+      <div class="scene-fields">
+        <div class="form-group">
+          <label>Label</label>
+          <input type="text" value="${sc.label}" oninput="customScenes[${idx}].label=this.value;customScenes[${idx}].overlay=this.value"/>
+        </div>
+        <div class="form-group">
+          <label>Camera Motion</label>
+          <select onchange="customScenes[${idx}].camera=this.value">
+            ${CAMERAS.map(c=>`<option value="${c}" ${c===sc.camera?'selected':''}>${c.replace(/_/g,' ')}</option>`).join("")}
+          </select>
+        </div>
+        <div class="form-group full-width">
+          <label>Scene Action</label>
+          <textarea oninput="customScenes[${idx}].action=this.value">${sc.action}</textarea>
+        </div>
+      </div>
+    `;
+    scenesContainer.appendChild(div);
+  });
+}
+
+// ── Enable submit ─────────────────────────────────────────────────────────
+function enableSubmit() {
+  const btn = document.getElementById("create-btn");
+  const msg = document.getElementById("submit-msg");
+  btn.disabled = !selectedFile;
+  msg.textContent = selectedFile ? "Ready to generate!" : "Upload an image to begin";
+}
+
+// ── Create job ────────────────────────────────────────────────────────────
+document.getElementById("create-btn").addEventListener("click", async () => {
+  if (!selectedFile) return;
+
+  const btn = document.getElementById("create-btn");
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Creating job…';
+
+  const fd = new FormData();
+  fd.append("image",      selectedFile);
+  fd.append("prompt",     document.getElementById("prompt-input").value);
+  fd.append("duration",   document.getElementById("duration-slider").value);
+  fd.append("style",      document.getElementById("style-val").value);
+  fd.append("preset",     document.getElementById("preset-val").value);
+  fd.append("resolution", document.getElementById("resolution-val").value);
+  fd.append("fps",        document.getElementById("fps-val").value);
+  fd.append("crossfade",  document.getElementById("crossfade-val").value);
+  fd.append("title",      document.getElementById("title-input").value);
+
+  if (presetVal === "custom") {
+    fd.append("scenes", JSON.stringify(customScenes));
+  }
+
+  try {
+    const res = await fetch("/api/create", { method: "POST", body: fd });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    showToast("Job created! Redirecting…", "success");
+    setTimeout(() => window.location = data.redirect, 700);
+  } catch (err) {
+    showToast("Error: " + err.message, "error");
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Generate Animation';
+  }
+});
+
+// ── Toast ─────────────────────────────────────────────────────────────────
+function showToast(msg, type="success") {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className   = `show ${type}`;
+  setTimeout(() => t.className = "", 3500);
+}
+</script>
+</body>
+</html>
