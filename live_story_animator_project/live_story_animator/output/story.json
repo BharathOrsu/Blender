@@ -1,0 +1,45 @@
+{
+  "title": "Martial Arts Training \u2014 20s Character Animatic",
+  "prompt": "create a 20 second animation of the person in the uploaded image to train for martial arts",
+  "reference_image": "assets/reference.png",
+  "duration_sec": 20,
+  "style": "stylized motion animatic from concept art reference",
+  "character": {
+    "summary": "Athletic woman with dark tied-back hair, grey sleeveless training top, dark pants, calm focused expression, strong shoulders and arms.",
+    "source": "assets/reference.png"
+  },
+  "scenes": [
+    {
+      "id": "s01",
+      "start": 0,
+      "end": 5,
+      "label": "Centering stance",
+      "action": "The fighter stands in profile, breathes in, settles weight, and prepares for training.",
+      "overlay": "Centering stance"
+    },
+    {
+      "id": "s02",
+      "start": 5,
+      "end": 10,
+      "label": "Guard up",
+      "action": "She raises her mental guard, shoulders engage, and focus sharpens before the drill begins.",
+      "overlay": "Guard up"
+    },
+    {
+      "id": "s03",
+      "start": 10,
+      "end": 15,
+      "label": "Strike drill",
+      "action": "The sequence implies fast martial arts repetitions: jab, elbow, knee, and reset rhythm.",
+      "overlay": "Strike drill"
+    },
+    {
+      "id": "s04",
+      "start": 15,
+      "end": 20,
+      "label": "Controlled finish",
+      "action": "Training ends with a disciplined exhale and composed ready posture.",
+      "overlay": "Controlled finish"
+    }
+  ]
+}

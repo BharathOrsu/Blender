@@ -1,0 +1,4 @@
+file '/home/user/live_story_animator/output/clips/s01.mp4'
+file '/home/user/live_story_animator/output/clips/s02.mp4'
+file '/home/user/live_story_animator/output/clips/s03.mp4'
+file '/home/user/live_story_animator/output/clips/s04.mp4'

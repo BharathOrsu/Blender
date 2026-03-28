@@ -1,0 +1,4 @@
+file '/app/output/clips/s01.mp4'
+file '/app/output/clips/s02.mp4'
+file '/app/output/clips/s03.mp4'
+file '/app/output/clips/s04.mp4'

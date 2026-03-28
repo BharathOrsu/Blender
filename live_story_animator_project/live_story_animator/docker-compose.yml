@@ -1,0 +1,7 @@
+services:
+  animator:
+    build: .
+    container_name: live_story_animator
+    volumes:
+      - ./output:/app/output
+    command: ["python", "main.py", "--prompt", "create a 20 second animation of the person in the uploaded image to train for martial arts", "--image", "/app/assets/reference.png", "--duration", "20"]
